@@ -1,0 +1,34 @@
+name: Aggiorna dati Serie A
+
+on:
+  schedule:
+    - cron: "30 6 * * *"      # ogni giorno alle 6:30 UTC
+    - cron: "30 17 * * *"     # e ogni giorno alle 17:30 UTC
+  workflow_dispatch:           # per lanciarlo a mano
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dati
+  cancel-in-progress: false
+
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scarica i dati
+        env:
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          APIFOOTBALL_KEY: ${{ secrets.APIFOOTBALL_KEY }}
+        run: python fetch_data.py
+      - name: Salva se è cambiato qualcosa
+        run: |
+          git config user.name "dati-bot"
+          git config user.email "dati-bot@users.noreply.github.com"
+          git add data/seriea.json
+          if git diff --cached --quiet; then echo "Nessuna novità"; else git commit -m "Aggiorna dati Serie A" && git push; fi
